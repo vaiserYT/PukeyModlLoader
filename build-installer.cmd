@@ -18,6 +18,9 @@ dotnet publish installer\Setup.csproj -c Release -r win-x64 --self-contained tru
   -p:DebugType=None -p:SatelliteResourceLanguages=en -o installer\obj\published ^
   --source https://api.nuget.org/v3/index.json || exit /b 1
 "installer\obj\published\PukeyModLoader-Setup.exe" --verify || exit /b 1
+if defined FIXTURE (
+  dotnet run --project installer\UpgradeTests -c Release -- "%FIXTURE%" || exit /b 1
+)
 if not exist dist mkdir dist || exit /b 1
 copy /y "installer\obj\published\PukeyModLoader-Setup.exe" "%SETUP%" >nul || exit /b 1
 dotnet run --project installer\Pack -c Release --no-build -- --hash "%SETUP%" || exit /b 1

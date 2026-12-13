@@ -72,7 +72,9 @@ sealed class NativeRuntime(string game, Action<string> log)
         finally { File.Delete(temp); }
     }
 
-    public void Install()
+    public void Install() => Install(null);
+
+    internal void Install(Func<string, byte[]>? bundledScript)
     {
         string archive = Path.Combine(sources, ArchiveName);
         if (!Directory.Exists(sources)) { log("No adapters directory. Skipping native menu."); return; }
@@ -82,7 +84,8 @@ sealed class NativeRuntime(string game, Action<string> log)
         byte[] Payload(string name)
         {
             if (name.StartsWith(Scripts))
-                return File.ReadAllBytes(Path.Combine(sources, "UE4SS/PukeyBridge/Scripts", Path.GetFileName(name)));
+                return bundledScript?.Invoke(Path.GetFileName(name)) ??
+                    File.ReadAllBytes(Path.Combine(sources, "UE4SS/PukeyBridge/Scripts", Path.GetFileName(name)));
             if (name == "ue4ss/Mods/mods.txt") return "PukeyBridge : 1\r\n"u8.ToArray();
             var entry = zip.GetEntry(name) ?? throw new InvalidDataException($"Missing {name}.");
             using var data = entry.Open();

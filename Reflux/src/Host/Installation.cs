@@ -75,7 +75,9 @@ sealed class Installation(string game, Action<string> log)
         finally { File.Delete(tmp); }
     }
 
-    public void Install()
+    public void Install() => Install(null);
+
+    internal void Install(Func<string, byte[]>? bundledScript)
     {
         var state = Read();
         string current = Hash(exe);
@@ -97,7 +99,7 @@ sealed class Installation(string game, Action<string> log)
             log($"Backup saved: {backup} / SHA-256 {current}");
         }
 
-        runtime.Install();
+        runtime.Install(bundledScript);
         if (installed && current == next) { log("Pukey Modloader is already installed. Backup preserved."); return; }
         var pending = new State(installed ? state!.Original : current, next, installed ? current : null);
         VerifyBackup(pending);

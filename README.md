@@ -12,7 +12,7 @@ An unofficial C# mod loader for **Drunken Goddess Reflux** on Steam. Manage mods
 2. Run the installer. Check the detected game folder. If it is missing, use **Browse** to select the folder that Steam opens under **Manage → Browse local files**.
 3. Click **Install** and wait for **Ready to play**. Start the game from Steam, then select **Mods** on the title screen or press **F10**.
 
-Setup includes a local .NET 10 runtime, the C# compiler, UE4SS 4.0.0 and the PukeyBridge menu. Installation works offline on Windows x64. You need write access to the game folder. Keep the installer for updates and removal.
+Setup includes a local .NET 10 runtime, the C# compiler, UE4SS 4.0.0 and the PukeyBridge menu. Installation works offline on Windows x64. You need write access to the game folder. The loader checks GitHub for [automatic updates](#update) when you launch the game.
 
 The release is unsigned. To check a download, run `Get-FileHash .\PukeyModLoader-Setup.exe -Algorithm SHA256` in PowerShell and compare it with the release's `.sha256` file.
 
@@ -97,6 +97,14 @@ Generate the optional typed Unreal SDK from your local game with [these steps](R
 
 ## Update
 
+The installed launcher checks the [latest stable GitHub release](https://github.com/vaiserYT/PukeyModlLoader/releases/latest) before loading mods. If a newer version is available, it downloads setup, checks the file size, SHA-256 and version, then hands off to setup. Setup waits for the loader to close, applies the update and resumes the game with the same arguments. The console may close briefly. No manual restart is needed.
+
+The check waits up to four seconds for release metadata. Offline launches, missing releases, rate limits and rejected downloads continue with the installed version. Setup rolls back file changes on installation errors. Check `Logs/setup-*.log` beside the game launcher if setup fails.
+
+To disable update checks, set `"autoUpdate": false` in `Reflux/loader.json`. Existing settings files default to enabled. Disable updates when developing a custom build to keep your local binaries. CLI commands such as `check`, `status` and `console` do not check for releases.
+
+### Manual update or repair
+
 Close the game and console, run the new `PukeyModLoader-Setup.exe` and choose **Update / Repair**. The same option restores missing files. Setup preserves mods and settings. If it finds a conflicting file, review the path in the message and back up your changes before retrying.
 
 **Keep the installed `<game folder>/Reflux` directory.** The launcher loads `Reflux/bin/Reflux.dll` from that exact location. A separate checkout at `PukeyModLoader/Reflux` contains the source and cannot take its place. To remove the installed folder, [uninstall first](#uninstall).
@@ -121,7 +129,17 @@ Wait for **Original launcher installed** before deleting the installed `Reflux` 
 
 To build the Windows installer, run `.\build-installer.cmd` from the repository root with the .NET 10 SDK. The first build needs NuGet and the official UE4SS archive. The script runs the loader and setup tests, bundles a private runtime, verifies the single-file installer and writes `dist/PukeyModLoader-Setup.exe` and its `.sha256` file. Attach both files to the release.
 
-For a full install, repair, rollback and uninstall test, pass the path to an original Steam launcher as the first argument to `build-installer.cmd`. The test copies it into a temporary Steam library and never starts the game. The launcher is excluded from the release.
+For full lifecycle tests, pass the path to an original Steam launcher as the first argument to `build-installer.cmd`. These tests copy it into a temporary Steam library and use a stand-in shipping process. They cover install, repair, uninstall, automatic upgrade, rollback and restart with game arguments. The launcher is excluded from the release.
+
+### Publishing an update
+
+1. Set the loader version in [Reflux/Version.props](Reflux/Version.props) before building. The loader, setup and in-game label use this version.
+2. Create a GitHub release with a matching three-part tag such as `v0.0.1`. Future updates require a higher version.
+3. Attach **both** `PukeyModLoader-Setup.exe` and `PukeyModLoader-Setup.exe.sha256` from the same build. Keep their filenames. Publish as the latest stable release. Drafts and prereleases are ignored.
+
+Automatic updates trust the public GitHub repository with ID `1494597727`. Setup must match GitHub's asset digest and the published checksum. Both come from the same release. Protect write access to the repository and release assets.
+
+### Loader tests
 
 From the repository root, run `.\Reflux\build.cmd` to build, publish and run the standalone tests. This works without the game, a captured SDK or a downloaded UE4SS archive. Tests that need those inputs run when the files are available.
 

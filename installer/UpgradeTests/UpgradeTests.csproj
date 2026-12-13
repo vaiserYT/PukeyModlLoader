@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>Reflux</AssemblyName>
+    <Version>0.0.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Reflux/src/Host/AutoUpdate.cs;../../Reflux/src/Host/ReleaseClient.cs;../../Reflux/src/Host/UpdateProtocol.cs"/>
+    <Compile Include="../../Reflux/src/Host/Installation.cs;../../Reflux/src/Host/NativeRuntime.cs;../../Reflux/src/Host/Json.cs;../../Reflux/src/Host/GameSessionFiles.cs"/>
+    <Compile Include="../../Reflux/tests/TestRelease.cs"/>
+  </ItemGroup>
+  <Target Name="TestLauncher" AfterTargets="Build">
+    <CreateAppHost AppHostSourcePath="$(AppHostSourcePath)"
+                   AppHostDestinationPath="$(TargetDir)Reflux.GameHost"
+                   AppBinaryName="Reflux\bin\Reflux.dll"
+                   IntermediateAssembly="@(IntermediateAssembly->'%(FullPath)')"
+                   WindowsGraphicalUserInterface="false" />
+  </Target>
+</Project>

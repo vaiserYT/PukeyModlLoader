@@ -15,7 +15,8 @@ static partial class Program
         System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo("en-US");
         Console.OutputEncoding = Encoding.UTF8;
         Console.InputEncoding = Encoding.UTF8;
-        if (!Console.IsOutputRedirected && OperatingSystem.IsWindows()) Console.Title = "Pukey Modloader 0.0.1 ver  /  Drunken Goddess Reflux";
+        string title = $"Pukey Modloader {UpdateProtocol.Version} ver  /  Drunken Goddess Reflux";
+        if (!Console.IsOutputRedirected && OperatingSystem.IsWindows()) Console.Title = title;
         try
         {
             var root = new DirectoryInfo(AppContext.BaseDirectory);
@@ -39,7 +40,7 @@ static partial class Program
                     if (!Console.IsOutputRedirected) Console.ResetColor();
                 }
             }
-            Log("Pukey Modloader 0.0.1 ver  /  Drunken Goddess Reflux  /  API 1");
+            Log(title + "  /  API 1");
             // The Steam entry point treats every argument as game input, never a CLI command.
             if (string.Equals(Path.GetFileName(Environment.ProcessPath), Project + ".exe", StringComparison.OrdinalIgnoreCase))
                 args = ["run", .. args];
@@ -112,6 +113,9 @@ static partial class Program
         }
 
         var settings = Json.Read<Settings>(Path.Combine(home, "loader.json"));
+        var exe = mode == "run" ? installation.Original() : "";
+        if (mode == "run" && exe.EndsWith(".bak", StringComparison.OrdinalIgnoreCase) &&
+            AutoUpdate.TryStart(game, settings.AutoUpdate, args.Skip(1).ToArray(), log)) return 0;
         string modRoot = Directory.CreateDirectory(Path.Combine(game, "mods")).FullName;
         if (mode == "new")
         {
@@ -147,7 +151,6 @@ static partial class Program
             }
             return 0;
         }
-        var exe = mode == "run" ? installation.Original() : "";
         using var plugins = new Plugins(log);
         plugins.Load(mods, home, settings.Language);
         Console.CancelKeyPress += (_, e) =>
@@ -164,6 +167,7 @@ static partial class Program
         var info = new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = game };
         using var bridge = new UnrealBridge(home, plugins.Hooks, log);
         info.Environment["PUKEY_HOOKS"] = bridge.Folder;
+        info.Environment["PUKEY_VERSION"] = UpdateProtocol.Version.ToString();
         foreach (var arg in settings.Arguments.Concat(plugins.Arguments).Concat(args.Skip(1))) info.ArgumentList.Add(arg);
         try
         {

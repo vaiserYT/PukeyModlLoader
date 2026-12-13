@@ -4,6 +4,7 @@ namespace Reflux;
 
 record Settings
 {
+    public bool AutoUpdate { get; init; } = true;
     public string Language { get; init; } = "en";
     public string[] AllowCode { get; init; } = [];
     public string[] Arguments { get; init; } = [];

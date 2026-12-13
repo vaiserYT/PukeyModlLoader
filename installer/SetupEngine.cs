@@ -5,6 +5,7 @@ namespace Reflux;
 
 internal sealed class SetupEngine
 {
+    internal sealed class RecoveryException(string message) : IOException(message);
     const string Game = Program.Project;
     const string Exe = Game + ".exe";
     const string Win64 = Game + "/Binaries/Win64/";
@@ -108,11 +109,11 @@ internal sealed class SetupEngine
                 catch (Exception ex) { errors.Add(ex); }
             }
             if (errors.Count != 0)
-                throw new IOException($"Recovery needs attention. Saved files are in {directory}. {errors[0].Message}");
+                throw new RecoveryException($"Recovery needs attention. Saved files are in {directory}. {errors[0].Message}");
         }
     }
 
-    public void Apply(bool uninstall, Action<string,int> progress)
+    public void Apply(bool uninstall, Action<string,int> progress, bool automatic = false)
     {
         if (Program.Running()) throw new IOException("Close the game and its launcher, then try again.");
         bool installed = Inspect();
@@ -120,6 +121,8 @@ internal sealed class SetupEngine
         Directory.CreateDirectory(home);
         using var lease = Program.LockSession(home, false);
         if (Program.Running() || installed != Inspect()) throw new IOException("The game state changed. Close the game and retry.");
+        if (automatic && (uninstall || !installed || UpdateProtocol.FileVersion(Safe(Exe), "Reflux") >= UpdateProtocol.Version))
+            throw new IOException("Automatic setup requires an older installed launcher.");
         if (File.Exists(Local("deployment.json")))
             throw new IOException("An interrupted session left staged packages. Run Reflux\\bin\\Reflux.exe clean first.");
         using var zip = OpenPayload();
@@ -160,6 +163,7 @@ internal sealed class SetupEngine
             }
             else
             {
+                bool sourceInstall = installed && File.Exists(Local("src/Host/Reflux.csproj"));
                 int i = 0;
                 foreach (var (name,entry) in entries)
                 {
@@ -185,15 +189,15 @@ internal sealed class SetupEngine
                         if (!managed)
                         {
                             // An existing source installation owns its code, guides and build outputs.
-                            if ((name.StartsWith("examples/") || name == "MODDING.md" || name == "loader.example.json") ||
-                                (name.EndsWith(".lua") && File.ReadAllText(target).ReplaceLineEndings() == File.ReadAllText(temp).ReplaceLineEndings()))
+                            if (name.StartsWith("examples/") || name == "MODDING.md" || name == "loader.example.json" ||
+                                (sourceInstall && name.EndsWith(".lua")))
                             {
                                 File.Delete(temp);
                                 continue;
                             }
                             bool hostOutput = name.StartsWith("bin/Reflux.") ||
                                 name is "bin/Microsoft.CodeAnalysis.dll" or "bin/Microsoft.CodeAnalysis.CSharp.dll";
-                            if (!(installed && hostOutput && File.Exists(Local("src/Host/Reflux.csproj"))))
+                            if (!(sourceInstall && hostOutput))
                                 throw new IOException($"A different file is already present. It has been preserved: {target}");
                         }
                     }
@@ -211,7 +215,18 @@ internal sealed class SetupEngine
                 Directory.CreateDirectory(Safe("mods"));
                 progress("Verifying UE4SS and installing the in-game menu", 82);
                 new NativeRuntime(game,log).PrepareArchive();
-                installation.Install();
+                // Deploy the verified bridge without overwriting Lua sources in a developer checkout.
+                installation.Install(script =>
+                {
+                    var entry = entries["adapters/UE4SS/PukeyBridge/Scripts/" + script];
+                    using var stream = entry.Open();
+                    var bytes = new byte[entry.Length];
+                    stream.ReadExactly(bytes);
+                    return bytes;
+                });
+                if (UpdateProtocol.FileVersion(Safe(Exe), "Reflux") != UpdateProtocol.Version ||
+                    UpdateProtocol.FileVersion(Local("bin/Reflux.dll"), "Reflux") != UpdateProtocol.Version)
+                    throw new InvalidDataException("The installed loader does not match setup.");
                 Json.Write(receipt, owned);
             }
             progress("Verifying changes", 97);

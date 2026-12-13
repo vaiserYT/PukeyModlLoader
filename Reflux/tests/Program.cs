@@ -42,6 +42,7 @@ internal static class Tests
         try
         {
             string game = tmp.FullName;
+            UpdateTests.Run(game);
             MenuTests.Run(game);
             ApiTests.Run(game);
             ApiTests.CheckExamples(home, game);
@@ -162,7 +163,7 @@ internal static class Tests
         foreach (var file in Directory.GetFiles(Path.Combine(home, "bin")))
             if (!File.Exists(Path.Combine(bin, Path.GetFileName(file))))
                 File.Copy(file, Path.Combine(bin, Path.GetFileName(file)));
-        File.WriteAllText(Path.Combine(game, "Reflux", "loader.json"), "{}");
+        File.WriteAllText(Path.Combine(game, "Reflux", "loader.json"), "{\"autoUpdate\":false}");
         var win64 = Directory.CreateDirectory(Path.Combine(game, Project, "Binaries", "Win64")).FullName;
         Directory.CreateDirectory(Path.Combine(game, Project, "Content", "Paks"));
         foreach (string name in new[] { "Reflux.Tests.exe", "Reflux.Tests.dll", "Reflux.Tests.runtimeconfig.json",

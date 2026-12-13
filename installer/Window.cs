@@ -12,7 +12,8 @@ static partial class Program
     [STAThread]
     static int Main(string[] args)
     {
-        // A read-only packaging check. Installation always requires the interactive window.
+        if (args.FirstOrDefault() == "--update") return AutomaticSetup.Run(args);
+        // A read-only packaging check.
         if (args is ["--verify"])
         {
             try
@@ -126,7 +127,7 @@ public partial class SetupWindow : Window
         Remove.Visibility = installed ? Visibility.Visible : Visibility.Collapsed;
         Primary.IsEnabled = valid;
         Browse.IsEnabled = Folder.IsEnabled = true;
-        Notice(error ?? "Includes .NET 10 and UE4SS 4.0.0. No internet connection required.", error != null);
+        Notice(error ?? "Includes .NET 10 and UE4SS 4.0.0. The loader checks GitHub for updates on launch.", error != null);
     }
 
     void ConfirmRemoval(object sender, RoutedEventArgs e)
