@@ -59,7 +59,16 @@ Review `mods/example.ui.disabled/Main.cs`. In **Mods**, select **Refresh → Ena
 
 ## Write mods
 
-Start with the [C# modding guide](Reflux/MODDING.md). A simple mod can be a single C# file plus a manifest. The loader includes templates, live data access, timers, commands and callbacks.
+From the game folder, generate a disabled C# project and validate it without running its code.
+
+```powershell
+.\Reflux\bin\Reflux.exe new my.firstmod
+.\Reflux\bin\Reflux.exe check my.firstmod
+```
+
+Edit `mods/my.firstmod.disabled/Main.cs`, rerun the check and enable the mod in **Mods**. Type `my.firstmod.hello` in the loader console to run its command.
+
+For a two-file mod you can write by hand, follow the [Greeter example and manifest reference](Reflux/MODDING.md#write-a-two-file-mod). It logs when the mod menu opens and registers a console command. The [hook guide](Reflux/MODDING.md#events-hooks-and-timers) covers cancellation, custom events and Unreal observers. For working examples, see [Session Monitor](Reflux/examples/Session/Session.cs) and [the loose file package tutorial](Reflux/MODDING.md#package-a-loose-file).
 
 | Feature | Entry point |
 | --- | --- |
@@ -74,6 +83,8 @@ Generate the optional typed Unreal SDK from your local game with [these steps](R
 
 ## Update
 
+**Keep the installed `<game folder>/Reflux` directory.** The launcher loads `Reflux/bin/Reflux.dll` from that exact location. A separate checkout at `PukeyModLoader/Reflux` contains the source and cannot take its place. To remove the installed folder, [uninstall first](#uninstall).
+
 Close the game, copy the new source files over the existing `Reflux` folder and rerun `.\Reflux\build.cmd auto-ins`. Merge the files in place so the receipts, data and settings survive. If Steam replaced the launcher during a game update, check `.\Reflux\build.cmd status` first. A backup mismatch stops installation. Preserve the old backup and verify the installed game version before continuing.
 
 ## Uninstall
@@ -85,6 +96,8 @@ Close the game and run this from the game folder **before removing any loader fi
 ```
 
 This restores the verified original launcher and removes unchanged UE4SS files installed by Pukey. Modified adapter files, mods, settings and logs are preserved. Run `.\Reflux\build.cmd status` to check the result.
+
+Wait for **Original launcher installed** before deleting the installed `Reflux` folder. Save any local files you want to keep first, especially `loader.json`, `Data/`, `Removed/` and `SDK/` inside that folder. The game's `mods/` and `Logs/` folders are separate.
 
 ## Build and test
 

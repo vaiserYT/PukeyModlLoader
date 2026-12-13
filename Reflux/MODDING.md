@@ -8,6 +8,54 @@
 
 The loader compiles the single entry file from `mod.json`. The project is for editing and local builds. For a multi-file mod, build a DLL referencing `Reflux/bin/Reflux.Api.dll` and set `entry` to its filename. Export one public class implementing `IMod`, one or more public managed classes, or both. The host supplies the shared API assembly.
 
+## Write a two-file mod
+
+Create `mods/example.greeter.disabled/` in the game folder. Give the mod a unique lowercase ID. Save both files directly in that directory.
+
+**mod.json**
+
+```json
+{
+  "id": "example.greeter",
+  "name": "Greeter",
+  "version": "1.0.0",
+  "api": 1,
+  "entry": "Greeter.cs"
+}
+```
+
+**Greeter.cs**
+
+```csharp
+using Reflux.Api;
+
+public sealed class Greeter : IMod
+{
+    public void OnLoad(IModContext ctx)
+    {
+        ctx.Log("Greeter loaded.");
+        ctx.Hooks.Subscribe(Events.OpenMods, Phase.After,
+            _ => ctx.Log("Mods opened."));
+        ctx.Command("hello", "Print a greeting", _ => ctx.Log("Hello!"));
+    }
+}
+```
+
+Run `.\Reflux\bin\Reflux.exe check example.greeter` from the game folder. Enable **Greeter** in **Mods**, then close and reopen the panel. Look for `Mods opened.` in the console. Type `example.greeter.hello` to print `Hello!`. The loader prefixes commands with the mod ID.
+
+### Manifest options and settings
+
+| Field | Example | Behavior |
+| --- | --- | --- |
+| `entry` | `"Greeter.cs"` or `"Greeter.dll"` | Use a filename in the mod directory. Omit this field for content-only mods. |
+| `requires` | `{ "example.core": "1.2.0" }` | Load the dependency first. A missing or older version fails validation. |
+| `conflicts` | `["example.other"]` | Fail validation if both mods are enabled. |
+| `priority` | `10` | Among mods whose dependencies are ready, lower numbers load first. The default is 0. |
+
+Put English strings in `Locales/en.json` and read them with `ctx.Text("key")`. Language-specific strings override the English defaults. Use `ctx.ReadConfig<T>()` to load or create `Reflux/Data/<id>/config.json` and `ctx.WriteConfig(options)` to save changes. See [Session Monitor](examples/Session/Session.cs) and its [English strings](examples/Session/Locales/en.json).
+
+For a content-only mod, put a standalone `.pak` or a matching `.pak`, `.utoc` and `.ucas` set directly in the mod's `Paks/` folder. Pukey stages copies for launch and removes unchanged copies on exit. See [the loose file example](#package-a-loose-file) or [the cooked content guide](#ship-new-content-or-override-a-package).
+
 ## Managed classes and menu actions
 
 Run `.\Reflux\bin\Reflux.exe new example.coins --class` to generate the sample if it is missing. Enable **example.coins** and go to **Mods → Actions → Add 10 coins**. The startup handler changes the initial balance from 100 to 150. Each press adds 10. The count exists only in the mod and resets on reload.
@@ -159,7 +207,20 @@ ctx.OnUnreal("/Script/Engine.PlayerController:ClientRestart",
     call => ctx.Log($"{call.Phase} {call.Function} on {call.ObjectName}"));
 ```
 
-A Before handler can cancel launch, opening Mods, import, removal or toggling by calling `call.Cancel()`. Unreal observers receive names and phase only. They cannot intercept arguments or cancel the engine call. Blueprint observers support After only. The adapter retries registration while waiting for the function to load.
+**Loader events.** A `Phase.Before` handler can call `call.Cancel()` for `Events.Launch`, `Events.OpenMods`, `Events.Import`, `Events.Remove`, `Events.Enable` and `Events.Disable`. The `UnrealReady`, `Title` and `CloseMods` notifications report completed transitions. Hook handlers with higher priority run first.
+
+**Custom events.** Prefix the event name with your mod ID and a dot. Register the command in `OnLoad`. When a player runs `<id>.greet`, the loader calls the Before handlers, runs the action and calls the After handlers. Cancellation skips the action and the After handlers.
+
+```csharp
+string greeting = ctx.Id + ".greeting";
+ctx.Hooks.After(greeting, call => ctx.Log($"Greeted {call.Data}"));
+ctx.Command("greet", "Greet a player", name =>
+{
+    ctx.Hooks.Invoke(greeting, name, () => ctx.Log($"Hello, {name}!"));
+});
+```
+
+**Unreal observers.** Use `ctx.OnUnreal` or `ctx.Hooks.ObserveUnreal(path, phase, handler)`. Native functions support Before and After. Blueprint functions support After only. The adapter retries registration until the function loads. Delivery is asynchronous even for Before. Observers receive the function path, phase and object name. They cannot cancel engine calls or change arguments or return values. Subscribe selectively because the bridge queue holds 128 notifications.
 
 Dispose the returned handle to unsubscribe. The loader cancels pending callbacks, subscriptions and timers when a mod unloads. A write already dispatched to the game may still take effect. Create long-lived watches once in `OnLoad` or `OnUnrealReady` to avoid duplicate subscriptions on repeated menu visits.
 
