@@ -1,0 +1,7 @@
+{
+  "id": "example.scenetest",
+  "name": "Actor and Component Test",
+  "version": "1.0.0",
+  "api": 1,
+  "entry": "Main.cs"
+}

@@ -12,7 +12,7 @@ public sealed class UnrealTypeAttribute(string path, string name) : Attribute
 
 public static class Unreal
 {
-    static UnrealTypeAttribute Metadata<T>() => (UnrealTypeAttribute?)Attribute.GetCustomAttribute(
+    internal static UnrealTypeAttribute Metadata<T>() => (UnrealTypeAttribute?)Attribute.GetCustomAttribute(
         typeof(T), typeof(UnrealTypeAttribute)) ?? throw new ArgumentException("Expected a generated UObject class.");
 
     /// <summary>Find the first live instance, or null. The wrapper tracks that instance by its Unreal path.</summary>
@@ -31,7 +31,7 @@ public static class Unreal
         return Array.ConvertAll(matches, Create<T>);
     }
 
-    static T Create<T>(IGameObject target) => (T)Activator.CreateInstance(typeof(T), target, "")!;
+    internal static T Create<T>(IGameObject target) => (T)Activator.CreateInstance(typeof(T), target, "")!;
 
     public static IDisposable OnTitleOpenedAsync(this IModContext ctx, Func<Task> action) =>
         ctx.OnTitleOpened(() => Run(ctx, action));

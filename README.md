@@ -4,7 +4,7 @@ An unofficial mod loader for **Drunken Goddess Reflux** on Steam. Add and manage
 
 **[Download the Windows x64 installer](https://github.com/vaiserYT/PukeyModlLoader/releases/latest/download/PukeyModLoader-Setup.exe)** · [Release notes](https://github.com/vaiserYT/PukeyModlLoader/releases/latest) · [SHA-256 checksum](https://github.com/vaiserYT/PukeyModlLoader/releases/latest/download/PukeyModLoader-Setup.exe.sha256)
 
-**Version 0.0.1** · **API 1** · Tested with game build `1.0.1.3088`
+**Source version 0.0.2** · **API 1** · Tested with game build `1.0.1.3088`
 
 [Installation](#installation) · [Add a mod](#try-a-mod) · [Updates](#update) · [Uninstall](#uninstall) · [Troubleshooting](#troubleshooting) · [Write mods](#write-mods)
 
@@ -118,6 +118,7 @@ For a two-file mod you can write by hand, follow the [Greeter example and manife
 | Managed classes, properties and menu actions | [Attributes](Reflux/src/Api/Managed.cs) |
 | Loader events and asynchronous Unreal function observers | [Hooks](Reflux/src/Api/Hooks.cs) |
 | Live objects, reads and watches | [Game API](Reflux/src/Api/Game.cs) |
+| Find, spawn and move actors, observe the world, attach and manage components | [Actor and Component API](Reflux/MODDING.md#actors-and-components) · [Scene test](Reflux/examples/SceneTest/Main.cs) |
 | Windows, HUDs, buttons, sliders and notifications | [UI API](Reflux/src/Api/UI.cs) |
 | Texture, material, mesh and sound swaps | [Asset API](Reflux/src/Api/Content.cs) |
 

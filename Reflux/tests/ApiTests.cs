@@ -26,6 +26,7 @@ static class ApiTests
         Console.WriteLine("PASS: reflection inheritance, writable fields, function flags and incomplete snapshots.");
         using (PluginAssembly.Compile(Path.Combine(home, "examples", "LiveTest", "Main.cs"))) { }
         using (PluginAssembly.Compile(Path.Combine(home, "examples", "AssetTest", "Main.cs"))) { }
+        using (PluginAssembly.Compile(Path.Combine(home, "examples", "SceneTest", "Main.cs"))) { }
         var guide = File.ReadAllText(Path.Combine(home, "MODDING.md")).ReplaceLineEndings("\n");
         var blocks = guide.Split("```csharp\n").Skip(1).Select(s => s.Split("\n```")[0]).ToArray();
         if (blocks.Length == 0) throw new InvalidDataException("Missing C# examples.");

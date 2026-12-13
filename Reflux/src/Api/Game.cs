@@ -3,6 +3,7 @@ namespace Reflux.Api;
 // All callbacks run on the loader thread. Disposing a subscription stops further delivery.
 public interface IGame
 {
+    ActorService Actors => throw new NotSupportedException("This host does not support Actor API.");
     bool IsReady { get; }
     bool IsTitleOpen { get; }
     IGameObject Find(string className);

@@ -13,6 +13,7 @@ sealed class GameServices(Action<string> log)
     int sequence;
     readonly List<Job> jobs = [];
     readonly Dictionary<int,Job> pending = [];
+    readonly HashSet<string> sceneOwners = [];
     long sentAt;
     const int TimeoutMs = 5000;
     const int BatchSize = 16;
@@ -37,6 +38,13 @@ sealed class GameServices(Action<string> log)
         foreach (var job in removed) job.Dispose();
         jobs.RemoveAll(j => j.Cancelled);
         foreach (var job in pending.Values.Where(j => j.Owner == id)) job.Dispose();
+        // Run after already dispatched spawns, before any requests from a reloaded mod.
+        if (sceneOwners.Remove(id) && Ready)
+        {
+            var value = Convert.ToHexString(Encoding.UTF8.GetBytes(id + "|"));
+            Schedule("", 0, 0, $"scene\tActor\trelease\t{value}", _ => {},
+                message => log($"[{id}] Scene cleanup: {message}"));
+        }
         foreach (var job in removed) job.Cancel?.Invoke();
     }
 
@@ -50,8 +58,15 @@ sealed class GameServices(Action<string> log)
         return job;
     }
 
-    public sealed class Scope(GameServices service, string owner) : IGame, ITimers
+    public sealed class Scope(GameServices service, string owner) : IGame, ITimers, ISceneBridge
     {
+        ActorService? actors;
+        public ActorService Actors => actors ??= new(this, Find("Actor"));
+        IGameObject ISceneBridge.Bind(bool component, string fullName, string token) =>
+            new Target(service, owner, component ? "ActorComponent" : "Actor", fullName,
+                component ? ActorService.Component : ActorService.Actor, token);
+        IDisposable ISceneBridge.Watch(string path, int interval, Action<string> result, Action<string>? error) =>
+            new Target(service, owner, "Actor").Send("scene", "list", path, result, error, interval);
         public bool IsReady => service.Ready;
         public bool IsTitleOpen => service.TitleOpen;
         public IGameObject Find(string className)
@@ -76,13 +91,13 @@ sealed class GameServices(Action<string> log)
     }
 
     static bool Name(string name) => Regex.IsMatch(name, @"\A[A-Za-z][A-Za-z0-9_]{0,127}\z");
-    sealed class Target(GameServices service, string owner, string type, string instance = "", string classPath = "") : IGameObject
+    sealed class Target(GameServices service, string owner, string type, string instance = "", string classPath = "", string token = "") : IGameObject
     {
         public string ObjectName => instance;
         public Task<string> RequestAsync(string operation, string path, string value)
         {
             if (!service.Ready) throw new InvalidOperationException("Wait for the Unreal adapter to connect.");
-            if (operation is not ("first" or "all" or "get" or "set" or "call" or "asset" or "preview"))
+            if (operation is not ("first" or "all" or "get" or "set" or "call" or "asset" or "preview" or "scene"))
                 throw new ArgumentException("Unknown SDK operation.");
             var reply = new TaskCompletionSource<string>();
             var job = (Job)Send(operation, path, value, v => reply.TrySetResult(v),
@@ -90,18 +105,23 @@ sealed class GameServices(Action<string> log)
             job.Cancel = () => reply.TrySetCanceled();
             return reply.Task;
         }
-        IDisposable Send(string op, string path, string value, Action<string> result, Action<string>? error, int period = 0)
+        internal IDisposable Send(string op, string path, string value, Action<string> result, Action<string>? error, int period = 0)
         {
             string[] parts = path.Split('.');
             if (path.Length > 384 || parts.Length > 12 || (path.Length != 0 && !parts.All(Name)) ||
                 (op == "read" && path.Length == 0))
                 throw new ArgumentException("Use a dot-separated property path such as Version.Text.", nameof(path));
+            if (op == "scene")
+            {
+                if (path is "spawn" or "add") service.sceneOwners.Add(owner);
+                value = owner + "|" + value;
+            }
             if (Encoding.UTF8.GetByteCount(value) > 4096 || value.Contains('\0'))
                 throw new ArgumentException("Expected at most 4096 UTF-8 bytes and no NUL characters.");
             string request = $"{op}\t{type}\t{path}\t{Convert.ToHexString(Encoding.UTF8.GetBytes(value))}";
             if (instance.Length != 0)
             {
-                var key = Encoding.UTF8.GetBytes(classPath + "\n" + instance);
+                var key = Encoding.UTF8.GetBytes(classPath + "\n" + instance + (token == "" ? "" : "\n" + token));
                 if (key.Length > 1024) throw new InvalidDataException("Object path exceeds 1024 bytes.");
                 request += "\t" + Convert.ToHexString(key);
             }

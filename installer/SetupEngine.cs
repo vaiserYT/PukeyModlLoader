@@ -69,7 +69,7 @@ internal sealed class SetupEngine
         var zip = new ZipArchive(data, ZipArchiveMode.Read);
         foreach (var name in new[] { "bin/Reflux.GameHost", "bin/Reflux.exe", "bin/Reflux.dll", "bin/Reflux.Api.dll",
             "bin/hostfxr.dll", "bin/coreclr.dll", "loader.example.json", "adapters/" + NativeRuntime.ArchiveName,
-            "adapters/UE4SS/PukeyBridge/Scripts/main.lua" })
+            "adapters/UE4SS/PukeyBridge/Scripts/main.lua", "adapters/UE4SS/PukeyBridge/Scripts/scene.lua" })
             if (zip.GetEntry(name) is not { Length: > 0 }) throw new InvalidDataException($"Missing file in setup: {name}");
         return zip;
     }

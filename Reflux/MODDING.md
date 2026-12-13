@@ -226,6 +226,59 @@ Dispose the returned handle to unsubscribe. The loader cancels pending callbacks
 
 The loader loop runs about every 100 ms. The minimum repeating interval is 100 ms. The bridge sends up to 16 requests per batch and waits up to 5 seconds for a dispatched batch. Each mod can have up to 128 active timers and requests combined. Short-lived changes can fall between samples. Use an event when every transition matters.
 
+## Actors and components
+
+PukeyModLoader 0.0.2 adds `ctx.Game.Actors`. Queries run on the Unreal game thread in the local player's current world. Use a full path to a **loaded** native class or Blueprint class. The generated SDK is optional.
+
+```csharp
+ctx.OnTitleOpenedAsync(async () =>
+{
+    var player = await ctx.Game.Actors.FindFirstAsync("/Script/Engine.PlayerController");
+    if (player == null) return;
+    ctx.Log(player.FullName);
+    foreach (var component in await player.ComponentsAsync())
+        ctx.Log(component.FullName);
+});
+```
+
+Use `FindAsync(classPath)` for all matches, `ComponentAsync(classPath)` for one component and `ComponentsAsync(classPath)` for all components of that actor with the requested type. Pass a specific class when the result exceeds the 30,000-byte reply limit. With a generated SDK, use the generic overloads such as `FindFirstAsync<T>()` and `ComponentAsync<T>()`. Call `await actor.AsAsync<T>()` to bind a typed SDK view to that same instance.
+
+### Create a temporary object
+
+Use a concrete, spawnable class. This example adds a root scene component to an empty actor, moves it and reads the resulting world transform. Locations use centimeters and rotations use degrees in pitch, yaw, roll order. Scale is a multiplier.
+
+```csharp
+ctx.OnTitleOpenedAsync(async () =>
+{
+    var actor = await ctx.Game.Actors.SpawnAsync("/Script/Engine.Actor", default);
+    try
+    {
+        var root = await actor.AddComponentAsync("/Script/Engine.SceneComponent");
+        await actor.SetTransformAsync(new WorldTransform(
+            new(10, 20, 30), new(15, 45, -5), new(2, 2, 2)));
+        ctx.Log((await root.GetTransformAsync()).ToString());
+    }
+    finally { await actor.DestroyAsync(); }
+});
+```
+
+- Actors and scene components expose `SetLocationAsync`, `SetRotationAsync`, `SetScaleAsync` and `SetHiddenAsync`. Static objects may reject movement. Movement uses teleport without sweeping for collisions.
+- Components expose `Owner`, `IsActiveAsync` and `SetActiveAsync`. Scene components also expose `IsVisibleAsync` and `SetVisibleAsync`. Use `SetAssetAsync` on compatible mesh or audio components.
+- `DestroyAsync()` requests native destruction. Use it on objects you created. The bridge also attempts to remove your additions on mod unload. Changes to existing objects are **not** automatically reversed.
+
+### Watch a class
+
+```csharp
+ctx.Game.Actors.Watch("/Script/Engine.Pawn",
+    appeared: actor => ctx.Log("Appeared " + actor.FullName),
+    disappeared: actor => ctx.Log("Left " + actor.FullName),
+    intervalMs: 500, includeExisting: true, error: message => ctx.Log(message));
+```
+
+The watcher compares snapshots. It can miss objects that exist for less than one interval. The minimum interval is 100 ms. Dispose the returned subscription to stop early. A disappearance can mean level travel or destruction. Use only the saved name in that callback. Live operations revalidate the object and can fail if it has left the world.
+
+To test from the title screen, import `Reflux/examples/SceneTest` through **Mods → Add mod**. Enable the mod and look for `Scene test passed` in the console. The [example](examples/SceneTest/Main.cs) creates and removes a temporary actor and component without starting gameplay.
+
 ## Native windows, HUDs and notifications
 
 From the game folder, run `.\Reflux\bin\Reflux.exe new example.ui --ui` if the demo is missing. Enable **example.ui**, then close Mods. Its panel uses the game's own UMG tree. Try **Change texture**, the slider and the notification toggle.

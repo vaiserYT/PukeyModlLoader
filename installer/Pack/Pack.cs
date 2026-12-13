@@ -72,7 +72,8 @@ static class Pack
             }
             string adapter = "adapters/" + NativeRuntime.ArchiveName;
             Add(Path.Combine(root,adapter),adapter,CompressionLevel.NoCompression);
-            foreach (string file in new[] { "AssetTest/Main.cs", "AssetTest/mod.json", "GeneratedSdk/Main.cs",
+            foreach (string file in new[] { "SceneTest/Main.cs", "SceneTest/mod.json",
+                "AssetTest/Main.cs", "AssetTest/mod.json", "GeneratedSdk/Main.cs",
                 "GeneratedSdk/mod.json", "LiveTest/Main.cs", "LiveTest/mod.json", "PackTest/mod.json",
                 "Session/Locales/en.json", "Session/Session.cs", "Session/mod.json",
                 "Loose/" + Program.Project + "/Content/Reflux/Hello.txt" })

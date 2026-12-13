@@ -235,7 +235,7 @@ local function attach(title,state)
     end
 
     local gameVersion=assert(child(root,"Version"))
-    local version=text("Pukey Modloader "..(os.getenv("PUKEY_VERSION") or "0.0.1").." ver",white)
+    local version=text("Punkey Modloader V."..(os.getenv("PUKEY_VERSION") or "0.0.2"),white)
     version:SetFont(gameVersion.Font)
     local vs=place(root,version,150,-191,400,42,1)
     vs:SetAnchors({Minimum=vec(0,1),Maximum=vec(0,1)})

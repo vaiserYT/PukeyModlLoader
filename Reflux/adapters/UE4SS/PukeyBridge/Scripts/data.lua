@@ -1,6 +1,7 @@
 -- Resolve each request afresh on the Unreal game thread. No Lua source crosses the bridge.
 local dir=assert(os.getenv("PUKEY_HOOKS"))
 local replace=dofile(dir.."/../../adapters/UE4SS/PukeyBridge/Scripts/content.lua")
+local scene=dofile(dir.."/../../adapters/UE4SS/PukeyBridge/Scripts/scene.lua")
 local input,output=dir.."/data.in",dir.."/data.out"
 local capture,nextCheck=nil,0
 local function captureStep()
@@ -63,7 +64,10 @@ end
 
 local function selectObject(class,selector)
     if selector=="" then return FindFirstOf(class) end
-    local expected,full=decode(selector):match("^([^\n]+)\n([^\n]+)$")
+    local key=decode(selector)
+    local base,name,token=key:match("^([^\n]+)\n([^\n]+)\n(%d+)$")
+    if token then return scene.resolve(base,name,token) end
+    local expected,full=key:match("^([^\n]+)\n([^\n]+)$")
     assert(full,"Missing instance name")
     local path=full:match("^%S+ (.+)$")
     local cls=StaticFindObject(expected)
@@ -135,6 +139,11 @@ local function run(op,class,path,arg,selector)
     assert(class:match("^%a[%w_]*$") and #class<=128,"Invalid class")
     assert(#path<=384 and not path:find("%.%.") and not path:find("^%.") and not path:find("%.$"),"Invalid path")
     if op=="first" or op=="all" then return instances(class,decode(arg),op=="first") end
+    if op=="scene" then
+        local obj
+        if selector~="" then obj=selectObject(class,selector) end
+        return scene.run(obj,path,decode(arg))
+    end
     local obj=selectObject(class,selector)
     assert(obj and obj:IsValid(),"No live instance of "..class)
     local depth,leaf=0,nil

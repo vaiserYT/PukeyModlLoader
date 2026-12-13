@@ -14,7 +14,7 @@ sealed class NativeRuntime(string game, Action<string> log)
     internal static readonly string[] Files = [
         "ue4ss/LICENSE", "ue4ss/UE4SS-settings.ini", "ue4ss/UE4SS.dll",
         "ue4ss/Mods/mods.txt", Scripts + "sdk.lua", Scripts + "content.lua", Scripts + "ui.lua",
-        Scripts + "data.lua", Scripts + "menu.lua", Scripts + "main.lua", "dwmapi.dll"
+        Scripts + "scene.lua", Scripts + "data.lua", Scripts + "menu.lua", Scripts + "main.lua", "dwmapi.dll"
     ];
     readonly string bin = Path.Combine(game, Program.Project, "Binaries", "Win64");
     readonly string sources = Path.Combine(game, "Reflux", "adapters");

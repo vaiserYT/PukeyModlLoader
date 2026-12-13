@@ -43,6 +43,7 @@ internal static class Tests
         {
             string game = tmp.FullName;
             UpdateTests.Run(game);
+            SceneTests.Run(game);
             MenuTests.Run(game);
             ApiTests.Run(game);
             ApiTests.CheckExamples(home, game);
@@ -133,7 +134,7 @@ internal static class Tests
         const string scripts = "UE4SS/PukeyBridge/Scripts/";
         Directory.CreateDirectory(Path.Combine(adapters, scripts));
         foreach (var file in new[] { NativeRuntime.ArchiveName, scripts + "main.lua", scripts + "menu.lua", scripts + "data.lua",
-            scripts + "ui.lua", scripts + "content.lua", scripts + "sdk.lua" })
+            scripts + "ui.lua", scripts + "content.lua", scripts + "sdk.lua", scripts + "scene.lua" })
             File.Copy(Path.Combine(source, file), Path.Combine(adapters, file));
         string archive = Path.Combine(adapters, NativeRuntime.ArchiveName);
         File.AppendAllText(archive, "bad checksum");
