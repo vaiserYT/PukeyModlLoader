@@ -1,0 +1,7 @@
+{
+  "id": "reflux.session",
+  "name": "Session Monitor",
+  "version": "1.0.0",
+  "api": 1,
+  "entry": "Session.cs"
+}

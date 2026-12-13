@@ -1,0 +1,8 @@
+{
+  "ready": "Session monitor started",
+  "stats": "Show session duration and Saved event count",
+  "ended": "Session ended",
+  "test": "Simulation",
+  "time": "Time",
+  "changes": "Saved events"
+}

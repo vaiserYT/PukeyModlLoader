@@ -1,0 +1,7 @@
+{
+  "id": "example.assettest",
+  "name": "Asset swap test",
+  "version": "1.0.0",
+  "api": 1,
+  "entry": "Main.cs"
+}

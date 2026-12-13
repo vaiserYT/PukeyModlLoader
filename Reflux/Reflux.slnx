@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/Api/">
+    <Project Path="src/Api/Reflux.Api.csproj" />
+  </Folder>
+  <Folder Name="/src/Host/">
+    <Project Path="src/Host/Reflux.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Reflux.Tests.csproj" />
+  </Folder>
+</Solution>
