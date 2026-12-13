@@ -7,11 +7,11 @@ namespace Reflux;
 // Manage only files deployed by this installation. Never unpack the sample mods.
 sealed class NativeRuntime(string game, Action<string> log)
 {
-    const string Digest = "251AD0D1381A241750E036F5918CBF2B5D7EC58EBC608CB2DD09D459D0C81E45";
+    internal const string Digest = "251AD0D1381A241750E036F5918CBF2B5D7EC58EBC608CB2DD09D459D0C81E45";
     internal const string ArchiveName = "UE4SS_v4.0.0.zip";
     const string Release = "https://github.com/UE4SS-RE/RE-UE4SS/releases/download/v4.0.0/" + ArchiveName;
     const string Scripts = "ue4ss/Mods/PukeyBridge/Scripts/";
-    static readonly string[] Files = [
+    internal static readonly string[] Files = [
         "ue4ss/LICENSE", "ue4ss/UE4SS-settings.ini", "ue4ss/UE4SS.dll",
         "ue4ss/Mods/mods.txt", Scripts + "sdk.lua", Scripts + "content.lua", Scripts + "ui.lua",
         Scripts + "data.lua", Scripts + "menu.lua", Scripts + "main.lua", "dwmapi.dll"

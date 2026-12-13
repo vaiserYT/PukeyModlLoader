@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Reflux</RootNamespace>
+    <AssemblyName>PukeyModLoader-Setup</AssemblyName>
+    <Product>PukeyModLoader Setup</Product>
+    <Version>0.0.1</Version>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <EnableDefaultPageItems>false</EnableDefaultPageItems>
+    <ApplicationIcon>obj\setup.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="System.IO"/>
+    <Compile Include="*.cs"/>
+    <Page Include="Window.xaml"/>
+    <Compile Include="../Reflux/src/Host/Installation.cs;../Reflux/src/Host/GameSessionFiles.cs;../Reflux/src/Host/Json.cs;../Reflux/src/Host/NativeRuntime.cs;../Reflux/src/Host/SteamLaunch.cs" />
+    <EmbeddedResource Include="obj/payload.zip" LogicalName="payload.zip"/>
+    <InternalsVisibleTo Include="Setup.Tests"/>
+  </ItemGroup>
+</Project>

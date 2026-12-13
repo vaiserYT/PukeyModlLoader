@@ -8,7 +8,17 @@ An unofficial C# mod loader for **Drunken Goddess Reflux** on Steam. Manage mods
 
 ## Installation
 
-You need the Windows Steam version of the game and the **[.NET 10 SDK for Windows x64](https://dotnet.microsoft.com/download/dotnet/10.0)**. This repository builds the loader from source. The runtime alone cannot compile it.
+1. Close the game and the loader console. Download **`PukeyModLoader-Setup.exe`** from the [latest GitHub release](https://github.com/vaiserYT/PukeyModlLoader/releases/latest).
+2. Run the installer. Check the detected game folder. If it is missing, use **Browse** to select the folder that Steam opens under **Manage → Browse local files**.
+3. Click **Install** and wait for **Ready to play**. Start the game from Steam, then select **Mods** on the title screen or press **F10**.
+
+Setup includes a local .NET 10 runtime, the C# compiler, UE4SS 4.0.0 and the PukeyBridge menu. Installation works offline on Windows x64. You need write access to the game folder. Keep the installer for updates and removal.
+
+The release is unsigned. To check a download, run `Get-FileHash .\PukeyModLoader-Setup.exe -Algorithm SHA256` in PowerShell and compare it with the release's `.sha256` file.
+
+### Install from source
+
+For development, use a separate checkout and the **[.NET 10 SDK for Windows x64](https://dotnet.microsoft.com/download/dotnet/10.0)**. Skip these steps if you used the installer.
 
 1. Close the game and the loader console. In Steam, open the game's **Manage → Browse local files** menu.
 2. Download this repository with **Code → Download ZIP** and extract it, or clone it into a separate folder.
@@ -21,9 +31,11 @@ You need the Windows Steam version of the game and the **[.NET 10 SDK for Window
 
 5. Wait for **Pukey Modloader is installed**. Start the game from Steam or open the usual game executable. Select **Mods** between Continue and Settings or press **F10** on the title screen.
 
-The installer builds and tests the loader, creates a local configuration with no trusted mods, and fetches [UE4SS v4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0) if the archive is missing. It verifies the archive's SHA-256 before use. For an offline install, put [UE4SS_v4.0.0.zip](https://github.com/UE4SS-RE/RE-UE4SS/releases/download/v4.0.0/UE4SS_v4.0.0.zip) in `Reflux/adapters/` beforehand.
+The source build tests the loader and fetches [UE4SS v4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0) if the archive is missing. It verifies the archive's SHA-256 before use. To supply it manually, put [UE4SS_v4.0.0.zip](https://github.com/UE4SS-RE/RE-UE4SS/releases/download/v4.0.0/UE4SS_v4.0.0.zip) in `Reflux/adapters/` beforehand.
 
-The installer backs up the original Steam launcher as `PUKEY_GODDESS_SHOT_TRICK.exe.bak` and puts Pukey at the original path. The Win64 shipping executable stays unchanged. **Keep the backup and both installation receipts** until you uninstall.
+### Installed files
+
+Both methods back up the original Steam launcher as `PUKEY_GODDESS_SHOT_TRICK.exe.bak` and put Pukey at the original path. The Win64 shipping executable stays unchanged. **Keep the backup and installation receipts** until you uninstall.
 
 ```text
 <game folder>/
@@ -32,11 +44,13 @@ The installer backs up the original Steam launcher as `PUKEY_GODDESS_SHOT_TRICK.
   Logs/                     Loader sessions and CLI logs
   mods/                     Installed mods
   Reflux/
-    build.cmd
+    build.cmd               Source builds only
     bin/                    Compiled loader and C# API
     loader.json             Local settings and trusted IDs
     installation.json       Launcher receipt
     ue4ss-installation.json Adapter receipt
+    setup-files.json        Installer receipt for updates and removal
+    Notices/                Bundled dependency licenses
 ```
 
 ## Try a mod
@@ -83,13 +97,17 @@ Generate the optional typed Unreal SDK from your local game with [these steps](R
 
 ## Update
 
+Close the game and console, run the new `PukeyModLoader-Setup.exe` and choose **Update / Repair**. The same option restores missing files. Setup preserves mods and settings. If it finds a conflicting file, review the path in the message and back up your changes before retrying.
+
 **Keep the installed `<game folder>/Reflux` directory.** The launcher loads `Reflux/bin/Reflux.dll` from that exact location. A separate checkout at `PukeyModLoader/Reflux` contains the source and cannot take its place. To remove the installed folder, [uninstall first](#uninstall).
 
-Close the game, copy the new source files over the existing `Reflux` folder and rerun `.\Reflux\build.cmd auto-ins`. Merge the files in place so the receipts, data and settings survive. If Steam replaced the launcher during a game update, check `.\Reflux\build.cmd status` first. A backup mismatch stops installation. Preserve the old backup and verify the installed game version before continuing.
+For source builds, copy the new source files over the existing `Reflux` folder and rerun `.\Reflux\build.cmd auto-ins`. Merge the files in place so the receipts, data and settings survive. If Steam replaced the launcher during a game update, check `.\Reflux\bin\Reflux.exe status` first. A backup mismatch stops installation. Preserve the old backup and verify the installed game version before continuing.
 
 ## Uninstall
 
-Close the game and run this from the game folder **before removing any loader files**.
+Close the game and console. Run `PukeyModLoader-Setup.exe` again and choose **Uninstall**. Confirm and wait for **Original launcher restored**. Setup removes unchanged files it installed and keeps your mods, settings and logs.
+
+For source builds, run this from the game folder **before removing any loader files**.
 
 ```powershell
 .\Reflux\build.cmd uninstall
@@ -100,6 +118,10 @@ This restores the verified original launcher and removes unchanged UE4SS files i
 Wait for **Original launcher installed** before deleting the installed `Reflux` folder. Save any local files you want to keep first, especially `loader.json`, `Data/`, `Removed/` and `SDK/` inside that folder. The game's `mods/` and `Logs/` folders are separate.
 
 ## Build and test
+
+To build the Windows installer, run `.\build-installer.cmd` from the repository root with the .NET 10 SDK. The first build needs NuGet and the official UE4SS archive. The script runs the loader and setup tests, bundles a private runtime, verifies the single-file installer and writes `dist/PukeyModLoader-Setup.exe` and its `.sha256` file. Attach both files to the release.
+
+For a full install, repair, rollback and uninstall test, pass the path to an original Steam launcher as the first argument to `build-installer.cmd`. The test copies it into a temporary Steam library and never starts the game. The launcher is excluded from the release.
 
 From the repository root, run `.\Reflux\build.cmd` to build, publish and run the standalone tests. This works without the game, a captured SDK or a downloaded UE4SS archive. Tests that need those inputs run when the files are available.
 
@@ -117,7 +139,7 @@ The integration test uses a temporary copy of the original launcher and a stand-
 | Symptom | What to check |
 | --- | --- |
 | Build cannot find the SDK | Run `dotnet --list-sdks` and check for the x64 .NET 10 SDK. |
-| Game not found | Check that `Reflux/build.cmd` is one directory below the Steam launcher. |
+| Game not found | Use **Browse** to select the folder containing `PUKEY_GODDESS_SHOT_TRICK.exe`. For source builds, check that `Reflux/build.cmd` is one directory below it. |
 | Missing Mods button | Look in the newest `Logs/*.log` beside the game executable for `UE4SS adapter connected.` and `[UMG] title`. UE4SS writes its own log under `PUKEY_GODDESS_SHOT_TRICK/Binaries/Win64/ue4ss/UE4SS.log`. |
 | Existing UE4SS file differs | Pukey preserves unrecognized files. Review any previous adapter installation before retrying. |
 | Package still present after a crash | Close the game and run `.\Reflux\bin\Reflux.exe clean`. Changed or unknown files are preserved. |

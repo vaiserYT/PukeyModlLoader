@@ -1,4 +1,6 @@
 # Local builds and editor state
+/dist/
+Reflux/setup-files.json
 [Bb]in/
 [Oo]bj/
 .vs/
