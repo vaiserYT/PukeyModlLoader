@@ -104,7 +104,7 @@ local function build(w,host,state)
             end
         elseif kind=="button" or kind=="toggle" then
             local b=create("Button")
-            if valid(state.button) then b:SetStyle(state.button.WidgetStyle) end
+            if valid(state.styleSource) then b:SetStyle(state.styleSource["Button Style"]) end
             local t=create("TextBlock")
             if valid(state.label) then t:SetFont(state.label.Font) end
             t:SetVisibility(3);t:SetRenderScale(vec(.78,.78))

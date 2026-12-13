@@ -38,7 +38,9 @@ local function attach(title,state)
     local original=settings.WidgetTree.RootWidget:GetChildAt(0)
     local label=original:GetChildAt(0)
     state.title=title
-    state.button=original
+    -- UINav swaps the live button's Normal and Hovered brushes for keyboard
+    -- navigation. Only the blueprint's Button Style is a stable template.
+    state.styleSource=settings
     state.label=label
     local function create(kind)
         return StaticConstructObject(StaticFindObject("/Script/UMG."..kind),tree)
@@ -70,7 +72,7 @@ local function attach(title,state)
         local nav,b,t
         if small then
             b=create("Button")
-            b:SetStyle(original.WidgetStyle)
+            b:SetStyle(settings["Button Style"])
             t=text(name,pink)
             t:SetRenderScale(vec(.83,.83))
             local s=b:AddChild(t)
@@ -93,6 +95,7 @@ local function attach(title,state)
         events[#events+1]=function()
             if not valid(b) or not valid(signals) then return false end
             local hot=b:IsHovered() or b:HasKeyboardFocus()
+            if nav then hot=hot or nav:IsBeingNavigated() end
             if hovered~=hot then
                 hovered=hot
                 tint(t,hot and white or pink)
@@ -119,7 +122,14 @@ local function attach(title,state)
     local function dismiss(leaving)
         if valid(panel) then panel:RemoveFromParent() end
         panel=nil; actions={}; confirm=nil; waiting=nil
-        if not leaving then send("back") end
+        if not leaving then
+            -- A panel button can take keyboard focus while UINav still
+            -- remembers the selected title entry. Resume at that entry.
+            local current=title.CurrentComponent
+            local target=valid(current) and current.NavButton
+            if valid(target) and not target:HasKeyboardFocus() then target:SetFocus() end
+            send("back")
+        end
     end
     local function ask(op,id)
         if waiting then return end
@@ -252,13 +262,32 @@ local function attach(title,state)
     local mb=mods.WidgetTree.RootWidget
     mb:SetWidthOverride(400);mb:SetHeightOverride(70)
     local btn=mb:GetChildAt(0)
-    btn:SetStyle(original.WidgetStyle)
+    btn:SetStyle(settings["Button Style"])
     local mt=btn:GetChildAt(0)
     mt:SetText(FText("Mods"));mt:SetFont(label.Font);tint(mt,pink)
     -- WB_Title animates individual widgets in FadeInV2 and FadeOut. Its
     -- root stays visible throughout the exit movie. Follow the live tracks.
     local HIDDEN, NO_HIT_TEST, CHILDREN_ONLY = 2, 3, 4
     local active=false
+    -- Reattaching a title widget can leave its brushes reversed after it
+    -- loses selection. Check on navigation changes, never during a press.
+    local lastSelection
+    local function restoreIdle(b)
+        if b:IsHovered() or b:HasKeyboardFocus() or b:IsPressed() then return end
+        local style=settings["Button Style"]
+        local normal=b.WidgetStyle.Normal.ResourceObject
+        local hovered=style.Hovered.ResourceObject
+        if valid(normal) and valid(hovered) and normal:GetAddress()==hovered:GetAddress() then
+            b:SetStyle(style)
+        end
+    end
+    local function syncSelection()
+        local selected=mods:IsBeingNavigated() and mods or settings:IsBeingNavigated() and settings or false
+        if selected==lastSelection then return end
+        lastSelection=selected
+        if selected~=settings then restoreIdle(original) end
+        if selected~=mods then restoreIdle(btn) end
+    end
     local function follow(source,target,visibility)
         local opacity=source:IsVisible() and source:GetRenderOpacity() or 0
         if opacity<=0 then visibility=HIDDEN end -- preserve the layout during the fade
@@ -274,6 +303,7 @@ local function attach(title,state)
         local ready=interactive and alpha>0
         if ready~=active then
             active=ready
+            lastSelection=nil
             if not active then dismiss(true) end
             send(active and "title" or "leave")
         end
@@ -296,6 +326,7 @@ local function attach(title,state)
             readState()
             if waiting and os.time()-waiting>60 then waiting=nil end
         end
+        if panel then lastSelection=nil else syncSelection() end
         for _,event in ipairs(panel and actions or titleEvents) do if event() then break end end
         state.visible=not panel
         return true
@@ -306,7 +337,7 @@ local tick,check=nil,0
 return function(stop,toggle,state)
     state.visible=false
     if tick then
-        if not tick(stop,toggle) then tick=nil;state.title=nil;state.label=nil;state.button=nil end
+        if not tick(stop,toggle) then tick=nil;state.title=nil;state.label=nil;state.styleSource=nil end
     elseif not stop and os.time()>=check then
         check=os.time()+1
         local w=FindFirstOf("WB_Title_C")
